@@ -1,0 +1,14 @@
+[tool.ruff]
+line-length = 115
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "C4"]
+ignore = [
+    "B008", # FastAPI Depends()/Query()/Header() in endpoint parameter defaults
+    "E501", # Allow readable Arabic/English strings in seed data & prompts
+]
+
+[tool.pytest.ini_options]
+testpaths = ["backend/tests"]
+pythonpath = ["backend"]

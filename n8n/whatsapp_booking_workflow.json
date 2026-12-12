@@ -1,0 +1,368 @@
+{
+  "name": "Learn AI Academy — WhatsApp Grounded RAG & Auto-Booking Workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Learn AI Academy — WhatsApp RAG + Booking Orchestrator\n**Setup Requirements (Create these n8n Credentials before activating):**\n1. `httpHeaderAuth` named **WhatsApp Webhook Header Auth** (for inbound webhook verification).\n2. `httpBearerAuth` named **LearnAI FastAPI Bearer Auth** (JWT token from `/auth/login` for `/rag/query` and `/bookings`).\n3. `whatsAppApi` named **WhatsApp Business Cloud** (Meta Cloud API phone number ID & token).\n4. Set workflow variable `$vars.LEARNAI_API_URL` (default `http://backend:8000`).\n\nAll fallible HTTP & WhatsApp nodes use `retryOnFail` (3x) and `onError: continueErrorOutput` wired to a structured 502 error responder.",
+        "height": 260,
+        "width": 440,
+        "color": 5
+      },
+      "id": "sticky-setup-001",
+      "name": "Architecture & Credential Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [160, -140]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "learnai-whatsapp-inbound",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-inbound-001",
+      "name": "WhatsApp Inbound Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [180, 220],
+      "webhookId": "learnai-whatsapp-inbound-v1",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_HEADER_AUTH_CREDENTIAL_ID",
+          "name": "WhatsApp Webhook Header Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "val-valid",
+              "name": "valid",
+              "value": "={{ Boolean($json.body?.from_phone && $json.body?.message && String($json.body.message).trim().length >= 2) }}",
+              "type": "boolean"
+            },
+            {
+              "id": "val-phone",
+              "name": "from_phone",
+              "value": "={{ String($json.body?.from_phone || '').trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "val-name",
+              "name": "sender_name",
+              "value": "={{ String($json.body?.sender_name || 'WhatsApp Customer').trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "val-msg",
+              "name": "message",
+              "value": "={{ String($json.body?.message || '').trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "val-date",
+              "name": "preferred_date",
+              "value": "={{ String($json.body?.preferred_date || '').trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "val-time",
+              "name": "preferred_time",
+              "value": "={{ String($json.body?.preferred_time || '').trim() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-validate-002",
+      "name": "Validate Inbound Schema",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [420, 220]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-valid",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-valid-003",
+      "name": "Is Payload Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [640, 220]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ error: 'validation_error', message: 'Required fields: from_phone and message (min 2 chars).' }) }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "respond-400-004",
+      "name": "Respond 400 Validation Error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [880, 420]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($vars.LEARNAI_API_URL || 'http://backend:8000') + '/rag/query' }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ query: $json.message, top_k: 3, model_name: 'gpt-4o-mini', allow_local_fallback: true, channel: 'n8n' }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "http-rag-005",
+      "name": "Query FastAPI Grounded RAG",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [880, 140],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "REPLACE_WITH_BEARER_CREDENTIAL_ID",
+          "name": "LearnAI FastAPI Bearer Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-booking",
+              "leftValue": "={{ $json.booking_intent }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "cond-date-present",
+              "leftValue": "={{ $('Validate Inbound Schema').item.json.preferred_date }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-booking-006",
+      "name": "Booking Intent & Slot Provided?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1140, 120]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($vars.LEARNAI_API_URL || 'http://backend:8000') + '/bookings' }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ customer_name: $('Validate Inbound Schema').item.json.sender_name, customer_phone: $('Validate Inbound Schema').item.json.from_phone, service_name: $json.suggested_service || 'General Consultation', preferred_date: $('Validate Inbound Schema').item.json.preferred_date, preferred_time: $('Validate Inbound Schema').item.json.preferred_time || '18:00', channel: 'n8n', notes: 'Booked automatically via n8n RAG workflow (' + $json.request_id + ')' }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "http-booking-007",
+      "name": "Create Booking in FastAPI CRM",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1400, 20],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "REPLACE_WITH_BEARER_CREDENTIAL_ID",
+          "name": "LearnAI FastAPI Bearer Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "recipientPhoneNumber": "={{ $('Validate Inbound Schema').item.json.from_phone }}",
+        "textBody": "={{ $('Query FastAPI Grounded RAG').item.json.answer + '\\n\\n✅ تم تأكيد حجزك بنجاح! كود الحجز: ' + $json.booking_code + ' | الموعد: ' + $json.preferred_date + ' الساعة ' + $json.preferred_time }}"
+      },
+      "id": "whatsapp-booking-reply-008",
+      "name": "Send WhatsApp Booking Confirmation",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [1660, 20],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "REPLACE_WITH_WHATSAPP_CREDENTIAL_ID",
+          "name": "WhatsApp Business Cloud"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "recipientPhoneNumber": "={{ $('Validate Inbound Schema').item.json.from_phone }}",
+        "textBody": "={{ $json.answer }}"
+      },
+      "id": "whatsapp-rag-reply-009",
+      "name": "Send WhatsApp Grounded Reply",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [1400, 240],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "REPLACE_WITH_WHATSAPP_CREDENTIAL_ID",
+          "name": "WhatsApp Business Cloud"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: 'ok', action: 'rag_and_booking_sent', booking_code: $('Create Booking in FastAPI CRM').item.json.booking_code, request_id: $('Query FastAPI Grounded RAG').item.json.request_id }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "respond-200-booking-010",
+      "name": "Respond 200 Booking Sent",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1920, 20]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: 'ok', action: 'rag_reply_sent', grounded: $('Query FastAPI Grounded RAG').item.json.grounded, request_id: $('Query FastAPI Grounded RAG').item.json.request_id }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "respond-200-rag-011",
+      "name": "Respond 200 RAG Sent",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1660, 240]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ error: 'upstream_error', message: $json.error?.message || $json.message || 'Downstream FastAPI or WhatsApp delivery failed after retries.' }) }}",
+        "options": {
+          "responseCode": "={{ /429|budget/i.test($json.error?.message || '') ? 429 : 502 }}"
+        }
+      },
+      "id": "respond-error-012",
+      "name": "Respond Structured Upstream Error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1660, 440]
+    }
+  ],
+  "connections": {
+    "WhatsApp Inbound Webhook": {
+      "main": [[{ "node": "Validate Inbound Schema", "type": "main", "index": 0 }]]
+    },
+    "Validate Inbound Schema": {
+      "main": [[{ "node": "Is Payload Valid?", "type": "main", "index": 0 }]]
+    },
+    "Is Payload Valid?": {
+      "main": [
+        [{ "node": "Query FastAPI Grounded RAG", "type": "main", "index": 0 }],
+        [{ "node": "Respond 400 Validation Error", "type": "main", "index": 0 }]
+      ]
+    },
+    "Query FastAPI Grounded RAG": {
+      "main": [
+        [{ "node": "Booking Intent & Slot Provided?", "type": "main", "index": 0 }],
+        [{ "node": "Respond Structured Upstream Error", "type": "main", "index": 0 }]
+      ]
+    },
+    "Booking Intent & Slot Provided?": {
+      "main": [
+        [{ "node": "Create Booking in FastAPI CRM", "type": "main", "index": 0 }],
+        [{ "node": "Send WhatsApp Grounded Reply", "type": "main", "index": 0 }]
+      ]
+    },
+    "Create Booking in FastAPI CRM": {
+      "main": [
+        [{ "node": "Send WhatsApp Booking Confirmation", "type": "main", "index": 0 }],
+        [{ "node": "Respond Structured Upstream Error", "type": "main", "index": 0 }]
+      ]
+    },
+    "Send WhatsApp Booking Confirmation": {
+      "main": [
+        [{ "node": "Respond 200 Booking Sent", "type": "main", "index": 0 }],
+        [{ "node": "Respond Structured Upstream Error", "type": "main", "index": 0 }]
+      ]
+    },
+    "Send WhatsApp Grounded Reply": {
+      "main": [
+        [{ "node": "Respond 200 RAG Sent", "type": "main", "index": 0 }],
+        [{ "node": "Respond Structured Upstream Error", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "tags": [
+    { "name": "learn-ai-academy" },
+    { "name": "whatsapp-rag" },
+    { "name": "booking-crm" }
+  ]
+}

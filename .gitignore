@@ -1,0 +1,18 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.db
+*.sqlite3
+
+# Node & Cloudflare Wrangler
+node_modules/
+.wrangler/
+.dev.vars
+
+# Environment & OS
+.env
+.DS_Store
+Thumbs.db

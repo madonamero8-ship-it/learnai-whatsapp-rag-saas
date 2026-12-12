@@ -1,0 +1,346 @@
+{
+  "info": {
+    "_postman_id": "6c8b2c4e-9f41-4a7d-9b34-learnai-rag-saas",
+    "name": "Learn AI Academy — WhatsApp RAG & Booking SaaS",
+    "description": "Production API test collection for Learn AI Academy (Eng. Ibrahim Elghazaly) WhatsApp AI Assistant + Grounded RAG + RBAC + Bookings + FinOps + n8n Webhook.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:8000" },
+    { "key": "admin_token", "value": "" },
+    { "key": "viewer_token", "value": "" },
+    { "key": "webhook_secret", "value": "learnai-n8n-webhook-secret" },
+    { "key": "created_doc_id", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. System Health Check",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/health",
+          "host": ["{{base_url}}"],
+          "path": ["health"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.test('Database connected', () => pm.expect(json.database).to.eql('connected'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Auth Login (Admin)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"admin@learnai.academy\",\n  \"password\": \"AdminPassword123!\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/auth/login",
+          "host": ["{{base_url}}"],
+          "path": ["auth", "login"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Admin login succeeds', () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.collectionVariables.set('admin_token', json.access_token);",
+              "pm.test('Role is admin', () => pm.expect(json.user.role).to.eql('admin'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Auth Login (Viewer)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"viewer@learnai.academy\",\n  \"password\": \"ViewerPassword123!\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/auth/login",
+          "host": ["{{base_url}}"],
+          "path": ["auth", "login"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Viewer login succeeds', () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.collectionVariables.set('viewer_token', json.access_token);",
+              "pm.test('Role is viewer', () => pm.expect(json.user.role).to.eql('viewer'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Auth Me (Verify JWT)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+        "url": {
+          "raw": "{{base_url}}/auth/me",
+          "host": ["{{base_url}}"],
+          "path": ["auth", "me"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('JWT verified', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. RBAC Denial Test (Viewer POST /docs-kb -> 403)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{viewer_token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Unauthorized Document\",\n  \"category\": \"policy\",\n  \"language\": \"en\",\n  \"content\": \"Viewer accounts must be blocked from writing to the knowledge base.\",\n  \"tags\": \"rbac\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/docs-kb",
+          "host": ["{{base_url}}"],
+          "path": ["docs-kb"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Viewer write rejected with 403 Forbidden', () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Create Knowledge Base Document (Admin)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"باقة العناية بالأسنان للعائلات | Family Dental Package\",\n  \"category\": \"clinic\",\n  \"language\": \"bilingual\",\n  \"tags\": \"عروض,اسنان,باقة,family,dental\",\n  \"content\": \"باقة العناية الشاملة تشمل كشف + أشعة + تنظيف وتلميع بسعر 340 ريال بدلاً من 400 ريال عند الحجز المسبق عبر واتساب.\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/docs-kb",
+          "host": ["{{base_url}}"],
+          "path": ["docs-kb"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('KB doc created (201)', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('created_doc_id', pm.response.json().id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Grounded RAG Query (Arabic Dental Pricing)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"query\": \"بكام تنظيف وتبييض الأسنان عندكم؟\",\n  \"top_k\": 3,\n  \"model_name\": \"gpt-4o-mini\",\n  \"channel\": \"whatsapp\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/rag/query",
+          "host": ["{{base_url}}"],
+          "path": ["rag", "query"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.test('Grounded answer with citations', () => {",
+              "  pm.expect(json.grounded).to.eql(true);",
+              "  pm.expect(json.citations.length).to.be.above(0);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Hallucination Guard Test (Out-of-Scope Refusal)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"query\": \"كم سعر تذكرة الطيران المباشر إلى طوكيو الأسبوع القادم؟\",\n  \"model_name\": \"gemini-2.5-flash\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/rag/query",
+          "host": ["{{base_url}}"],
+          "path": ["rag", "query"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const json = pm.response.json();",
+              "pm.test('Hallucination safely refused', () => {",
+              "  pm.expect(json.grounded).to.eql(false);",
+              "  pm.expect(json.citations.length).to.eql(0);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "9. Create Booking (Admin/Agent)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"customer_name\": \"Postman Verification Client\",\n  \"customer_phone\": \"+966500009999\",\n  \"service_name\": \"تنظيف وتلميع الأسنان / Dental Scaling & Polishing\",\n  \"preferred_date\": \"2026-12-24\",\n  \"preferred_time\": \"18:00\",\n  \"channel\": \"whatsapp\",\n  \"notes\": \"Created from Postman collection\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/bookings",
+          "host": ["{{base_url}}"],
+          "path": ["bookings"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Booking created (201)', () => pm.response.to.have.status(201));",
+              "pm.test('Booking code generated', () => pm.expect(pm.response.json().booking_code).to.include('BKG-'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10. AI Cost & FinOps Metrics",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+        "url": {
+          "raw": "{{base_url}}/metrics/costs",
+          "host": ["{{base_url}}"],
+          "path": ["metrics", "costs"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Metrics 200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('Has daily budget field', () => pm.expect(pm.response.json()).to.have.property('daily_budget_usd'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11. n8n WhatsApp Webhook (RAG + Auto-Booking)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "X-Webhook-Secret", "value": "{{webhook_secret}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"from_phone\": \"+966500008888\",\n  \"sender_name\": \"WhatsApp Automation Lead\",\n  \"message\": \"أبي أحجز موعد تنظيف أسنان، كم السعر؟\",\n  \"preferred_date\": \"2026-12-25\",\n  \"preferred_time\": \"19:00\",\n  \"model_name\": \"gpt-4o-mini\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/webhooks/n8n/whatsapp",
+          "host": ["{{base_url}}"],
+          "path": ["webhooks", "n8n", "whatsapp"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Webhook 200 OK', () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.test('Grounded & auto-booked', () => {",
+              "  pm.expect(json.grounded).to.eql(true);",
+              "  pm.expect(json.booking_intent).to.eql(true);",
+              "  pm.expect(json.booking_created.booking_code).to.include('BKG-');",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

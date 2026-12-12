@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Learn AI Academy — Smart WhatsApp RAG &amp; Booking SaaS Command Center</title>
+  <meta name="description" content="Commercial-grade bilingual Arabic &amp; English WhatsApp AI Assistant with Grounded RAG, Hallucination Guard, RBAC, FinOps Cost Control, and n8n Booking Automation by Learn AI Academy (Eng. Ibrahim Elghazaly)." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Sticky Top Command Bar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-logo">AI</div>
+        <div>
+          <p class="brand-title" data-i18n="brandTitle">Learn AI Academy — Smart WhatsApp RAG SaaS</p>
+          <p class="brand-sub" data-i18n="brandSub">النظام المرجعي التجاري للعيادات والمتاجر • م. إبراهيم الغزالي</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span class="pill pill-live"><span class="dot"></span> <span data-i18n="edgeLive">Cloudflare Edge LIVE</span></span>
+        <span class="pill pill-role" id="headerRoleBadge">Role: ADMIN</span>
+        <span class="pill mono" id="headerSpendBadge">$0.0000 / $5.00</span>
+        <button class="btn btn-ghost btn-sm" id="langToggleBtn" type="button">EN / عربي</button>
+        <a class="btn btn-emerald btn-sm" href="https://wa.me/201098030332" target="_blank" rel="noopener noreferrer" data-i18n="whatsappCta">واتساب الأكاديمية</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Hero Section -->
+    <section class="hero">
+      <div class="hero-card">
+        <div>
+          <div class="hero-kicker" data-i18n="heroKicker">Production Reference Architecture • FastAPI + SQLAlchemy + Alembic + n8n + Cloudflare Workers</div>
+          <h1 data-i18n="heroTitle">مركز قيادة مساعد واتساب الذكي بالبحث الموثّق (Grounded RAG) والحجوزات</h1>
+          <p data-i18n="heroDesc">
+            جرّب مباشرةً محرك الاسترجاع الثنائي اللغة (عربي / إنجليزي) مع توثيق المصادر <code class="mono">[doc#id]</code>، وحماية منع الهلوسة،
+            ونظام الصلاحيات RBAC، ومراقبة تكلفة الذكاء الاصطناعي FinOps، وتكامل حجوزات n8n في بيئة تفاعلية حقيقية.
+          </p>
+        </div>
+        <div class="hero-links">
+          <a class="btn btn-primary" href="https://github.com/madonamero8-ship-it/learnai-whatsapp-rag-saas" target="_blank" rel="noopener noreferrer" data-i18n="githubBtn">كود المشروع على GitHub</a>
+          <a class="btn btn-ghost" href="https://tantajobs.com" target="_blank" rel="noopener noreferrer" data-i18n="academyBtn">منصة Learn AI Academy</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live KPI Strip -->
+    <section class="kpi-grid" aria-label="Live Metrics">
+      <div class="kpi-card">
+        <div class="kpi-label" data-i18n="kpiDocs">مستندات قاعدة المعرفة النشطة</div>
+        <div class="kpi-value" id="kpiDocCount">6</div>
+        <div class="kpi-meta" data-i18n="kpiDocsMeta">فهرسة لحظية BM25 + Trigrams</div>
+      </div>
+      <div class="kpi-card emerald">
+        <div class="kpi-label" data-i18n="kpiFaith">دقة التوثيق (Avg Faithfulness)</div>
+        <div class="kpi-value" id="kpiFaithfulness">98.5%</div>
+        <div class="kpi-meta" id="kpiGroundedRate">Grounded Rate: 100%</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label" data-i18n="kpiBookings">الحجوزات المسجلة (CRM)</div>
+        <div class="kpi-value" id="kpiBookingCount">2</div>
+        <div class="kpi-meta" data-i18n="kpiBookingsMeta">مزامنة فورية مع n8n &amp; WhatsApp</div>
+      </div>
+      <div class="kpi-card amber">
+        <div class="kpi-label" data-i18n="kpiSpend">الإنفاق اليومي مقابل الميزانية</div>
+        <div class="kpi-value mono" id="kpiSpendValue">$0.0000</div>
+        <div class="kpi-meta" id="kpiBudgetMeta">Cap: $5.00 • Local Fallback ON</div>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <nav class="tabs-bar" role="tablist">
+      <button class="tab-btn active" data-tab="whatsapp" type="button" role="tab" data-i18n="tabWhatsapp">💬 محاكي واتساب الذكي (RAG)</button>
+      <button class="tab-btn" data-tab="kb" type="button" role="tab" data-i18n="tabKb">📚 قاعدة المعرفة (KB CRUD)</button>
+      <button class="tab-btn" data-tab="rbac" type="button" role="tab" data-i18n="tabRbac">🔐 الحجوزات والصلاحيات (RBAC)</button>
+      <button class="tab-btn" data-tab="finops" type="button" role="tab" data-i18n="tabFinops">📊 مراقب التكاليف + Eval + n8n</button>
+    </nav>
+
+    <!-- TAB 1: Live WhatsApp RAG Simulator -->
+    <section class="tab-panel active" id="panel-whatsapp">
+      <div class="grid-2">
+        <div class="wa-shell">
+          <div class="wa-header">
+            <div class="wa-contact">
+              <div class="wa-avatar">WA</div>
+              <div>
+                <div style="font-weight:800;font-size:0.95rem;" data-i18n="waBotTitle">مساعد العيادة والمتجر الذكي • WhatsApp RAG Bot</div>
+                <div style="font-size:0.76rem;color:var(--emerald);" data-i18n="waBotStatus">متصل • Grounded Citations + Hallucination Guard Active</div>
+              </div>
+            </div>
+            <div class="wa-controls">
+              <select id="modelSelect" class="select" style="width:auto;padding:6px 10px;font-size:0.8rem;" aria-label="Model selector">
+                <option value="gpt-4o-mini">GPT-4o-mini ($0.15/1M in)</option>
+                <option value="gemini-2.5-flash">Gemini 2.5 Flash ($0.10/1M in)</option>
+                <option value="claude-3.5-haiku">Claude 3.5 Haiku ($0.80/1M in)</option>
+                <option value="ollama-qwen2.5-local">Local Ollama Qwen2.5 ($0.00)</option>
+              </select>
+              <button class="btn btn-ghost btn-sm" id="clearChatBtn" type="button" data-i18n="clearChat">مسح المحادثة</button>
+            </div>
+          </div>
+
+          <div class="wa-messages" id="waMessages"></div>
+
+          <div class="prompt-chips" id="promptChips">
+            <button class="chip-btn" type="button" data-prompt="بكام تنظيف وتبييض الأسنان عندكم؟">🦷 أسعار تنظيف وتبييض الأسنان</button>
+            <button class="chip-btn" type="button" data-prompt="ما هي مواعيد العمل الرسمية وفروع العيادة؟">🕒 مواعيد العمل والفروع</button>
+            <button class="chip-btn" type="button" data-prompt="هل تقبلون تأمين بوبا والتقسيط عبر تابي وتمارا؟">💳 التأمين الطبي وتابي/تمارا</button>
+            <button class="chip-btn" type="button" data-prompt="أبي أحجز موعد تنظيف أسنان بكرة، وما هي سياسة الإلغاء؟">📅 حجز موعد + سياسة الإلغاء</button>
+            <button class="chip-btn" type="button" data-prompt="What is your express shipping time and 14-day return policy?">📦 EN: Shipping &amp; Returns</button>
+            <button class="chip-btn" type="button" data-prompt="كم سعر تذكرة الطيران المباشر إلى طوكيو الأسبوع القادم؟">🛡️ اختبار منع الهلوسة (خارج النطاق)</button>
+          </div>
+
+          <form class="wa-input-row" id="waForm">
+            <input id="waInput" class="input" type="text" placeholder="اكتب سؤال عميل بالعربية أو الإنجليزية... (مثال: كم سعر جلسة الليزر؟)" autocomplete="off" required />
+            <button class="btn btn-emerald" type="submit" data-i18n="sendBtn">إرسال</button>
+          </form>
+        </div>
+
+        <!-- Source Citation Inspector -->
+        <aside class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title" data-i18n="inspectorTitle">فاحص المصادر الموثّقة (Source Citation Inspector)</h2>
+              <p class="card-subtitle" data-i18n="inspectorSub">اضغط على أي وسم <code class="mono">[doc#id]</code> داخل رد البوت لعرض النص المصدري ودرجة المطابقة.</p>
+            </div>
+          </div>
+
+          <div id="citationInspector" class="inspector-box">
+            <p style="margin:0;color:var(--text-400);font-size:0.88rem;" data-i18n="inspectorEmpty">
+              أرسل سؤالاً في محاكي واتساب أو اضغط على أحد الأسئلة الجاهزة، ثم اضغط على أي شارة مصدر <code class="mono">[doc#id]</code> لمعاينة الدليل الموثّق.
+            </p>
+          </div>
+
+          <div style="margin-top:16px;">
+            <h3 style="margin:0 0 8px;font-size:0.92rem;color:var(--cyan);" data-i18n="lastTelemetryTitle">تحليل آخر استعلام (Live RAG Telemetry)</h3>
+            <div id="lastTelemetry" class="code-block mono">{
+  "status": "ready",
+  "engine": "Bilingual BM25 + Trigram Grounded RAG",
+  "hallucination_guard": "enabled"
+}</div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- TAB 2: Knowledge Base CRUD -->
+    <section class="tab-panel" id="panel-kb">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title" data-i18n="kbListTitle">مستندات قاعدة المعرفة (Knowledge Base)</h2>
+              <p class="card-subtitle" data-i18n="kbListSub">كل تعديل هنا ينعكس فوراً في محرك البحث داخل محاكي واتساب.</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <select id="kbFilterCategory" class="select" style="width:auto;padding:7px 10px;font-size:0.82rem;">
+                <option value="all">كل التصنيفات (All)</option>
+                <option value="clinic">Clinic / عيادة</option>
+                <option value="commerce">Commerce / متجر</option>
+                <option value="policy">Policy / سياسات</option>
+                <option value="booking">Booking / حجوزات</option>
+              </select>
+              <input id="kbSearchInput" class="input" style="width:190px;padding:7px 10px;font-size:0.82rem;" type="search" placeholder="بحث في المستندات..." />
+            </div>
+          </div>
+          <div id="kbDocsContainer"></div>
+        </div>
+
+        <aside class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title" data-i18n="kbAddTitle">إضافة مستند جديد لقاعدة المعرفة</h2>
+              <p class="card-subtitle" data-i18n="kbAddSub">مسموح لدور <code class="mono">Admin</code> و <code class="mono">Agent</code> فقط — دور <code class="mono">Viewer</code> يُرفض بـ <code class="mono">403 Forbidden</code>.</p>
+            </div>
+          </div>
+          <form id="kbAddForm">
+            <div class="form-group">
+              <label class="form-label" for="kbTitle" data-i18n="kbTitleLbl">عنوان المستند</label>
+              <input id="kbTitle" class="input" type="text" placeholder="مثال: خدمة الزيارة المنزلية للتحاليل الطبية" required />
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label" for="kbCategory" data-i18n="kbCatLbl">التصنيف</label>
+                <select id="kbCategory" class="select">
+                  <option value="clinic">clinic</option>
+                  <option value="commerce">commerce</option>
+                  <option value="policy">policy</option>
+                  <option value="booking">booking</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="kbLang" data-i18n="kbLangLbl">اللغة</label>
+                <select id="kbLang" class="select">
+                  <option value="bilingual">bilingual</option>
+                  <option value="ar">ar</option>
+                  <option value="en">en</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="kbTags" data-i18n="kbTagsLbl">الكلمات المفتاحية (Tags)</label>
+              <input id="kbTags" class="input" type="text" placeholder="تحاليل,منزل,سحب عينة,home lab" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="kbContent" data-i18n="kbContentLbl">المحتوى الموثّق</label>
+              <textarea id="kbContent" class="textarea" placeholder="اكتب السياسة أو السعر أو التفاصيل المعتمدة التي سيجيب بها مساعد واتساب..." required></textarea>
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              <button class="btn btn-primary" type="submit" data-i18n="kbSubmitBtn">+ إضافة وفهرسة فورية</button>
+              <button class="btn btn-ghost btn-sm" id="kbFillSampleBtn" type="button" data-i18n="kbSampleBtn">تعبئة مثال جاهز</button>
+            </div>
+          </form>
+        </aside>
+      </div>
+    </section>
+
+    <!-- TAB 3: Bookings CRM & RBAC Switcher -->
+    <section class="tab-panel" id="panel-rbac">
+      <div class="card" style="margin-bottom:18px;">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title" data-i18n="rbacSwitcherTitle">مبدّل الصلاحيات المباشر (Live RBAC Role Switcher)</h2>
+            <p class="card-subtitle" data-i18n="rbacSwitcherSub">بدّل الدور النشط وجرّب الإضافة أو الحذف أو تعديل الميزانية لاختبار حماية <code class="mono">403 Forbidden</code> الحقيقية.</p>
+          </div>
+          <span class="badge badge-cyan mono" id="rbacActiveEndpointHint">POST /auth/login → JWT role claim</span>
+        </div>
+
+        <div class="role-grid">
+          <button class="role-card active" data-role="admin" type="button">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong>ADMIN</strong>
+              <span class="badge badge-emerald">Full Access</span>
+            </div>
+            <div style="font-size:0.8rem;color:var(--text-400);margin-top:6px;">admin@learnai.academy • إدارة KB (إضافة/حذف) + الحجوزات + التحكم بميزانية FinOps</div>
+          </button>
+          <button class="role-card" data-role="agent" type="button">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong>AGENT</strong>
+              <span class="badge badge-cyan">Support + CRM</span>
+            </div>
+            <div style="font-size:0.8rem;color:var(--text-400);margin-top:6px;">agent@learnai.academy • إضافة KB + إدارة الحجوزات • ممنوع من الحذف وتعديل الميزانية</div>
+          </button>
+          <button class="role-card" data-role="viewer" type="button">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong>VIEWER</strong>
+              <span class="badge badge-amber">Read-Only</span>
+            </div>
+            <div style="font-size:0.8rem;color:var(--text-400);margin-top:6px;">viewer@learnai.academy • قراءة واستعلام RAG فقط • يواجه 403 Forbidden عند أي تعديل</div>
+          </button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>API Endpoint</th>
+                <th>ADMIN</th>
+                <th>AGENT</th>
+                <th>VIEWER</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td class="mono">GET /docs-kb &amp; POST /rag/query</td><td>✅ 200 OK</td><td>✅ 200 OK</td><td>✅ 200 OK</td></tr>
+              <tr><td class="mono">POST /docs-kb (Add KB Doc)</td><td>✅ 201 Created</td><td>✅ 201 Created</td><td>⛔ 403 Forbidden</td></tr>
+              <tr><td class="mono">DELETE /docs-kb/{id}</td><td>✅ 200 Deleted</td><td>⛔ 403 Forbidden</td><td>⛔ 403 Forbidden</td></tr>
+              <tr><td class="mono">POST &amp; PATCH /bookings</td><td>✅ Allowed</td><td>✅ Allowed</td><td>⛔ 403 Forbidden</td></tr>
+              <tr><td class="mono">Admin FinOps Daily Budget Cap</td><td>✅ Allowed</td><td>⛔ 403 Forbidden</td><td>⛔ 403 Forbidden</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title" data-i18n="bookingsListTitle">سجل الحجوزات (Bookings CRM)</h2>
+              <p class="card-subtitle" data-i18n="bookingsListSub">تأكيد أو إلغاء المواعيد الواردة من واتساب و n8n مع تطبيق قواعد RBAC.</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Code</th>
+                  <th>العميل / الجوال</th>
+                  <th>الخدمة</th>
+                  <th>الموعد</th>
+                  <th>الحالة</th>
+                  <th>إجراء</th>
+                </tr>
+              </thead>
+              <tbody id="bookingsTableBody"></tbody>
+            </table>
+          </div>
+
+          <h3 style="margin:18px 0 8px;font-size:0.92rem;color:var(--cyan);" data-i18n="auditLogTitle">سجل تدقيق الصلاحيات (RBAC Security Audit Log)</h3>
+          <div id="rbacAuditLog" class="code-block mono" style="max-height:190px;"></div>
+        </div>
+
+        <aside class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title" data-i18n="newBookingTitle">إنشاء حجز جديد (POST /bookings)</h2>
+              <p class="card-subtitle" data-i18n="newBookingSub">جرّب التبديل إلى Viewer والضغط على إنشاء لاختبار رفض 403.</p>
+            </div>
+          </div>
+          <form id="bookingForm">
+            <div class="form-group">
+              <label class="form-label" for="bkgName">اسم العميل</label>
+              <input id="bkgName" class="input" type="text" placeholder="مثال: عميل عيادة تجريبي" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="bkgPhone">رقم واتساب</label>
+              <input id="bkgPhone" class="input mono" type="text" placeholder="+966500001234" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="bkgService">الخدمة المطلوبة</label>
+              <select id="bkgService" class="select">
+                <option value="تنظيف وتلميع الأسنان / Dental Scaling & Polishing">تنظيف وتلميع الأسنان (250 SAR)</option>
+                <option value="تبييض الأسنان بالليزر / Laser Teeth Whitening">تبييض الأسنان بالليزر (650 SAR)</option>
+                <option value="جلسة إزالة الشعر بالليزر / Laser Hair Removal">جلسة إزالة الشعر بالليزر (480 SAR)</option>
+                <option value="جلسة نضارة البشرة HydraFacial">جلسة نضارة البشرة HydraFacial (320 SAR)</option>
+              </select>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label" for="bkgDate">التاريخ</label>
+                <input id="bkgDate" class="input mono" type="date" value="2026-12-20" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="bkgTime">الوقت</label>
+                <input id="bkgTime" class="input mono" type="time" value="18:00" required />
+              </div>
+            </div>
+            <button class="btn btn-emerald" type="submit" style="width:100%;" data-i18n="createBookingBtn">+ تسجيل الحجز</button>
+          </form>
+
+          <hr style="border:none;border-top:1px solid var(--border);margin:18px 0;" />
+
+          <h3 style="margin:0 0 8px;font-size:0.95rem;" data-i18n="adminBudgetTitle">تحكم Admin بميزانية الذكاء الاصطناعي اليومية</h3>
+          <div class="form-row" style="align-items:end;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label" for="budgetCapInput">Daily Cap (USD)</label>
+              <input id="budgetCapInput" class="input mono" type="number" step="0.0001" min="0.0001" value="5.00" />
+            </div>
+            <button class="btn btn-primary" id="saveBudgetBtn" type="button">تحديث السقف</button>
+          </div>
+          <label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:0.84rem;color:var(--text-200);cursor:pointer;">
+            <input id="fallbackToggle" type="checkbox" checked />
+            <span>تفعيل التحويل التلقائي لـ Local Ollama ($0.00) عند تجاوز الميزانية (بدلاً من 429)</span>
+          </label>
+        </aside>
+      </div>
+    </section>
+
+    <!-- TAB 4: FinOps Cost Tracker + 8-Case RAG Eval + n8n Inspector -->
+    <section class="tab-panel" id="panel-finops">
+      <div class="grid-equal" style="margin-bottom:18px;">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title" data-i18n="finopsTitle">مراقب الميزانية ومقارنة تكلفة النماذج (AI FinOps)</h2>
+              <p class="card-subtitle" data-i18n="finopsSub">مقارنة شفافة بين GPT-4o-mini و Gemini 2.5 Flash و Claude Haiku و Local Ollama.</p>
+            </div>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;font-size:0.85rem;font-weight:700;">
+            <span>الإنفاق اليومي الفعلي: <span class="mono" id="gaugeSpendText">$0.000000</span></span>
+            <span>السقف: <span class="mono" id="gaugeCapText">$5.0000</span> (<span id="gaugePctText">0%</span>)</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="budgetProgressFill" style="width:2%;"></div>
+          </div>
+
+          <div class="form-group" style="margin-top:14px;">
+            <label class="form-label" for="volumeSlider">
+              محاكاة حجم رسائل واتساب الشهرية: <strong class="mono" style="color:var(--cyan);" id="volumeLabel">25,000</strong> رسالة/شهر
+            </label>
+            <input id="volumeSlider" type="range" min="1000" max="100000" step="1000" value="25000" style="width:100%;accent-color:var(--cyan);" />
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Model</th>
+                  <th>Input / 1M</th>
+                  <th>Output / 1M</th>
+                  <th>التكلفة الشهرية المتوقعة</th>
+                </tr>
+              </thead>
+              <tbody id="modelCompareBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title" data-i18n="evalTitle">تقييم جودة RAG الآلي (8-Case Eval Harness)</h2>
+              <p class="card-subtitle" data-i18n="evalSub">يطابق ملف <code class="mono">backend/evals/rag_eval.py</code> للتحقق من الاسترجاع ومنع الهلوسة.</p>
+            </div>
+            <button class="btn btn-emerald" id="runEvalBtn" type="button" data-i18n="runEvalBtn">▶ تشغيل تقييم 8 حالات</button>
+          </div>
+          <div id="evalSummaryBanner" style="margin-bottom:12px;"></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Case</th>
+                  <th>Expected</th>
+                  <th>Citations</th>
+                  <th>Faithfulness</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="evalTableBody">
+                <tr><td colspan="5" style="color:var(--text-400);text-align:center;">اضغط على "تشغيل تقييم 8 حالات" لقياس الجودة مباشرة على قاعدة المعرفة الحالية.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- n8n Live Webhook Tester & Workflow JSON Inspector -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title" data-i18n="n8nTitle">فاحص تكامل n8n وواتساب (Live n8n Webhook + Workflow JSON)</h2>
+            <p class="card-subtitle" data-i18n="n8nSub">اختبر إرسال Payload لمسار <code class="mono">POST /webhooks/n8n/whatsapp</code> واطّلع على ملف <code class="mono">n8n/whatsapp_booking_workflow.json</code> الجاهز للاستيراد.</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-primary btn-sm" id="testN8nBtn" type="button">⚡ محاكاة Webhook + حجز تلقائي</button>
+            <button class="btn btn-ghost btn-sm" id="copyN8nBtn" type="button">📋 نسخ n8n JSON</button>
+          </div>
+        </div>
+
+        <div class="grid-equal">
+          <div>
+            <div style="font-size:0.84rem;font-weight:700;margin-bottom:6px;color:var(--emerald);">Live Webhook Execution Trace</div>
+            <pre id="n8nTraceOutput" class="code-block mono">// Click "محاكاة Webhook + حجز تلقائي" to execute:
+// WhatsApp Inbound -> Schema Validate -> FastAPI /rag/query -> IF booking_intent -> /bookings -> WhatsApp Confirmation</pre>
+          </div>
+          <div>
+            <div style="font-size:0.84rem;font-weight:700;margin-bottom:6px;color:var(--cyan);">Production n8n Workflow JSON (Credential-Safe + Retry + Error Handler)</div>
+            <pre id="n8nJsonPreview" class="code-block mono"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>
+        <strong style="color:var(--text-100);">Learn AI Academy — Eng. Ibrahim Elghazaly</strong>
+        <div>Commercial Reference System: FastAPI + SQLAlchemy + Alembic + Grounded RAG + RBAC + n8n + Cloudflare Workers</div>
+      </div>
+      <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;">
+        <a href="https://tantajobs.com" target="_blank" rel="noopener noreferrer">🌐 tantajobs.com</a>
+        <a href="https://github.com/madonamero8-ship-it/learnai-whatsapp-rag-saas" target="_blank" rel="noopener noreferrer">💻 GitHub Repository</a>
+        <a href="https://wa.me/201098030332" target="_blank" rel="noopener noreferrer">📱 WhatsApp: +20 109 803 0332</a>
+        <a href="/api/health" target="_blank" rel="noopener noreferrer">🩺 /api/health</a>
+      </div>
+    </div>
+  </footer>
+
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
